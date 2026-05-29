@@ -321,7 +321,8 @@ def run_command(conn, cmd_args, config):
     saved_tokens = 0
     
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    rtk_path = os.path.join(script_dir, "rtk.exe")
+    rtk_bin = "rtk.exe" if os.name == "nt" else "rtk"
+    rtk_path = os.path.join(script_dir, rtk_bin)
     
     exec_cmd = command_str
     if os.path.exists(rtk_path):

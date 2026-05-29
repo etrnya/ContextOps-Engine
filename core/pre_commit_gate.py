@@ -160,7 +160,7 @@ def check_affected_tests(modified_files, project_dir):
     print("\n🔍 CodeGraph 受影響測試分析中...")
     try:
         codegraph_cmd = 'codegraph'
-        fallback_path = r"C:\Users\etrny\AppData\Roaming\npm\codegraph.cmd"
+        fallback_path = os.path.expandvars(r"%APPDATA%\npm\codegraph.cmd")
         if os.path.exists(fallback_path):
             codegraph_cmd = fallback_path
             
@@ -231,7 +231,7 @@ def check_ddd_architecture(project_dir, modified_files):
     print("\n🔍 DDD 分層架構安全相依性檢查中...")
     try:
         # 呼叫 check_ddd_rules.py 并傳入已修改檔案
-        cmd = [sys.executable, os.path.join(project_dir, 'scripts', 'check_ddd_rules.py'), project_dir, '--modified-only'] + modified_files
+        cmd = [sys.executable, os.path.join(project_dir, 'core', 'check_ddd_rules.py'), project_dir, '--modified-only'] + modified_files
         res = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8')
         # 如果失敗 (exit code != 0)，代表有違規
         if res.returncode != 0:
