@@ -33,8 +33,8 @@ graph TD
     Shield -- 3. 支援 --raw 繞過壓縮 --> Output
     
     Commit[Commit / Submit Gate] --> Gate[pre_commit_gate.py]
-    Gate -- 1. 呼叫 codegraph affected --> Test[僅跑受影響的測試]
-    Gate -- 2. 呼叫 check_ddd_rules.py --> DDD[檢查層級依賴]
+    Gate -- 1. 呼召 codegraph affected --> Test[僅跑受影響的測試]
+    Gate -- 2. 呼召 check_ddd_rules.py --> DDD[檢查層級依賴]
     DDD -- 查詢 codegraph.db (SQLite) --> Graph[依賴關係圖譜]
 ```
 
@@ -58,21 +58,75 @@ graph TD
 
 ---
 
-## 📥 4. 安裝與設定 (Installation)
+## 📥 4. 詳細安裝與設定指南 (Step-by-Step Installation)
 
-### 1. 本地二進位依賴安裝
-本專案依賴兩個第三方開源工具：
-* **CodeGraph**: 用於本機程式碼依賴關係解析。
-  - 出處與原始連結：[colbymchenry/codegraph](https://github.com/colbymchenry/codegraph)
-  - 安裝命令：`npm install -g codegraph`
-* **RTK (Rust Token Killer)**: 用於終端機命令輸出 Token 壓縮。
-  - 出處與原始連結：[rtk-ai/rtk](https://github.com/rtk-ai/rtk)
-  - 安裝方法：請前往其 Releases 頁面下載適用於您系統的二進位檔（Windows 下載 `rtk-x86_64-pc-windows-msvc.zip`），解壓後將 `rtk.exe` 置於 `ContextOps-Engine/shield/` 目錄下或您系統的 PATH 中。
+請按照以下 5 個步驟，在您的開發環境中部署整套 ContextOps 引擎。
 
-### 2. 部署至專案中
-1. 將 `core/`、`shield/`、`templates/` 目錄複製到您的專案根目錄下。
-2. 將 `shield/shield.bat` 所在的資料夾路徑加入至系統環境變數中，即可在終端機直接使用 `shield` 指令。
-3. 將 `core/pre_commit_gate.py` 配置到您的 Git Git-hook 或是 CI 門禁中。
+### 步驟 1: 下載與安裝外部二進位工具
+本專案高度依賴本地語意解析與 Token 壓縮工具，請先安裝：
+1. **CodeGraph** (語意圖譜索引器)：
+   * 請確保您的電腦已安裝 [Node.js](https://nodejs.org/) (建議 v18 以上)。
+   * 在終端機執行全域安裝命令：
+     ```bash
+     npm install -g codegraph
+     ```
+2. **RTK (Rust Token Killer)** (命令列壓縮器)：
+   * 前往 [RTK Releases 頁面](https://github.com/rtk-ai/rtk/releases) 下載最新版本。
+   * **Windows 用戶**：下載 `rtk-x86_64-pc-windows-msvc.zip`，解壓縮得到 `rtk.exe`。
+   * **macOS/Linux 用戶**：下載對應平台的壓縮包，解壓縮得到 `rtk` 可執行檔。
+
+### 步驟 2: 部署 ContextOps 至您的專案
+1. 將本專案中的 `core/`、`shield/` 及 `templates/` 目錄複製到您要開發的目標專案根目錄下。
+2. 將剛才下載的 `rtk.exe` (或 `rtk`) 檔案，直接放入專案的 `shield/` 目錄中。
+
+### 步驟 3: 設定系統環境變數與指令代理 (Shield)
+為了讓您或 AI Agent 在任何終端機視窗中直接執行 `shield` 代理指令，請進行 PATH 設定：
+
+* **Windows 設定方法**：
+  1. 按下 `Win + R` 鍵，輸入 `sysdm.cpl` 開啟「系統屬性」視窗。
+  2. 切換至「進階」分頁，點選下方的「環境變數」。
+  3. 在「使用者變數」或「系統變數」中找到 `Path`，點選「編輯」。
+  4. 點選「新增」，將您的專案根目錄下的 `shield\` 目錄的 **絕對路徑** 加入（例如：`D:\projects\my-app\shield\`）。
+  5. 點選「確定」儲存。重新開啟終端機（CMD 或 PowerShell）即可使用 `shield` 指令。
+* **macOS / Linux 設定方法**：
+  1. 賦予腳本執行權限：
+     ```bash
+     chmod +x shield/shield.py
+     ```
+  2. 在您的 `~/.bashrc` 或 `~/.zshrc` 設定檔中加入別名（Alias）：
+     ```bash
+     alias shield="python $(pwd)/shield/shield.py"
+     ```
+  3. 執行 `source ~/.zshrc`（或對應設定檔）使設定生效。
+
+### 步驟 4: 在目標專案中初始化 CodeGraph
+1. 在目標專案根目錄下，執行初始化指令以建立語意資料庫：
+   ```bash
+   codegraph init
+   ```
+   這會在您的專案中生成 `.codegraph/` 目錄。
+2. 進行首次語意索引同步：
+   ```bash
+   codegraph sync
+   ```
+   *(註：後續當您進行代碼修改時，開工程序 `scripts/auto_branch.py` 會自動在背景為您增量同步 `codegraph sync`)*。
+
+### 步驟 5: 配置 Git 提交防禦門禁 (Git Hooks)
+為了在 Commit 前強制執行 DDD 依賴稽核與增量測試：
+1. 進入您專案根目錄下的隱藏目錄 `.git/hooks/`。
+2. 建立一個名為 `pre-commit` 的無副檔名檔案（若已存在則直接編輯）。
+3. 寫入以下執行指令：
+   * **macOS / Linux 內容**：
+     ```bash
+     #!/bin/sh
+     python core/pre_commit_gate.py
+     ```
+     寫入後，請執行 `chmod +x .git/hooks/pre-commit` 賦予執行權限。
+   * **Windows 內容**：
+     ```bat
+     @echo off
+     python core/pre_commit_gate.py
+     ```
 
 ---
 

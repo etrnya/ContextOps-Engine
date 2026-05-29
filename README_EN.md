@@ -58,21 +58,75 @@ Replaces numeric confidence scores (which tend to inflate, e.g. `0.99`) with obj
 
 ---
 
-## 📥 4. Installation & Setup
+## 📥 4. Step-by-Step Installation & Setup Guide
 
-### 1. Install Third-Party Binary Dependencies
-This project relies on two external open-source tools:
-* **CodeGraph**: For local code dependency parsing.
-  - Source Repository: [colbymchenry/codegraph](https://github.com/colbymchenry/codegraph)
-  - Install Command: `npm install -g codegraph`
-* **RTK (Rust Token Killer)**: For terminal log output compression.
-  - Source Repository: [rtk-ai/rtk](https://github.com/rtk-ai/rtk)
-  - Installation: Go to its GitHub Releases page and download the pre-built binary for your system (e.g. `rtk-x86_64-pc-windows-msvc.zip` for Windows). Extract and place `rtk.exe` in `ContextOps-Engine/shield/` or add it to your system's PATH.
+Follow these 5 steps to deploy the ContextOps engine in your project environment.
 
-### 2. Deployment
-1. Copy the `core/`, `shield/`, and `templates/` directories into your project root.
-2. Add the path to `shield/shield.bat` to your system environment variables so you can run the `shield` command in any terminal.
-3. Configure `core/pre_commit_gate.py` to your Git hook or CI pipeline.
+### Step 1: Download & Install Binary Dependencies
+This project relies on local parsing and token compression binaries. Install them first:
+1. **CodeGraph** (Semantic Graph Indexer):
+   * Ensure your system has [Node.js](https://nodejs.org/) installed (v18+ recommended).
+   * Install it globally in your terminal:
+     ```bash
+     npm install -g codegraph
+     ```
+2. **RTK (Rust Token Killer)** (Command Line Compressor):
+   * Visit the [RTK Releases Page](https://github.com/rtk-ai/rtk/releases) and download the latest version.
+   * **Windows Users**: Download `rtk-x86_64-pc-windows-msvc.zip` and extract `rtk.exe`.
+   * **macOS / Linux Users**: Download the appropriate tarball and extract the `rtk` executable.
+
+### Step 2: Copy Files to Your Project
+1. Copy the `core/`, `shield/`, and `templates/` directories from this repository into your target project's root folder.
+2. Place the downloaded `rtk.exe` (or `rtk`) binary directly into the `shield/` folder inside your target project.
+
+### Step 3: Configure Environment PATH & Command Aliases (Shield)
+To allow you or your AI Agent to run the `shield` proxy command from any directory:
+
+* **On Windows**:
+  1. Press `Win + R`, type `sysdm.cpl`, and press Enter to open System Properties.
+  2. Go to the **Advanced** tab and click **Environment Variables**.
+  3. Find the `Path` variable under User or System variables, and click **Edit**.
+  4. Click **New** and add the **absolute path** to the `shield\` directory in your project (e.g. `D:\projects\my-app\shield\`).
+  5. Save and restart your terminal (CMD or PowerShell).
+* **On macOS / Linux**:
+  1. Make the script executable:
+     ```bash
+     chmod +x shield/shield.py
+     ```
+  2. Add an alias to your `~/.bashrc` or `~/.zshrc`:
+     ```bash
+     alias shield="python $(pwd)/shield/shield.py"
+     ```
+  3. Run `source ~/.zshrc` (or equivalent) to apply the changes.
+
+### Step 4: Initialize CodeGraph in the Target Project
+1. In the root directory of your target project, initialize the SQLite index database:
+   ```bash
+   codegraph init
+   ```
+   This creates a `.codegraph/` folder in your project root.
+2. Perform the initial index sync:
+   ```bash
+   codegraph sync
+   ```
+   *(Note: Whenever code is modified, the startup script `scripts/auto_branch.py` automatically performs an incremental `codegraph sync` in the background).*
+
+### Step 5: Configure pre-commit Hooks
+To enforce DDD rules and run incremental tests before Git commits:
+1. Navigate to the hidden `.git/hooks/` folder in your project root.
+2. Create or edit a file named `pre-commit` (no extension).
+3. Write the following commands based on your OS:
+   * **For macOS / Linux**:
+     ```bash
+     #!/bin/sh
+     python core/pre_commit_gate.py
+     ```
+     Run `chmod +x .git/hooks/pre-commit` to grant execution permissions.
+   * **For Windows**:
+     ```bat
+     @echo off
+     python core/pre_commit_gate.py
+     ```
 
 ---
 
