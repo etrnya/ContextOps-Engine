@@ -6,7 +6,7 @@
 
 `ContextOps Engine` 是一套開源的 **AI 協同開發脈絡運維與治理架構**。它為 Cursor、Claude Code 等 AI 協同工具提供本機端的「脈絡過濾」、「記憶管理」與「指令防禦」功能，解決 AI 開發中常見的 **Token 暴花、脈絡不連續、知識污染（過期文檔誤導）與無效死循環**問題。
 
-本框架整合並擴充了作者先前開發的兩大核心底座：**`model-hub-agent` (Agent OS 核心)** 與 **`Agent-Token-Shield` (指令安全閥)**，使其無縫演進為高吞吐、高安全性的脈絡運維體系。
+本框架整合並擴充了作者先前開發的兩大核心底座：**[model-hub-agent](https://github.com/etrnya/model-hub-agent) (Agent OS 核心)** 與 **`Agent-Token-Shield` (指令安全閥)**，使其無縫演進為高吞吐、高安全性的脈絡運維體系。
 
 ---
 
@@ -14,7 +14,7 @@
 
 為了防止知識系統過度複雜，本框架將整個協作脈絡流動治理收斂為四個核心分層：
 
-* **1. Reasoning Layer (推理層)**: 智慧模型路由。整合並基於 **`model-hub-agent` (Agent OS)** 核心，依據任務難度分流（如簡單任務分流給低成本 Flash，複雜重構才調用進階 Sonnet），其動態 TokenMonitor 能即時監控對話流量與費率，從源頭控制 API 成本。
+* **1. Reasoning Layer (推理層)**: 智慧模型路由。整合並基於 **[model-hub-agent](https://github.com/etrnya/model-hub-agent) (Agent OS)** 核心，依據任務難度分流（如簡單任務分流給低成本 Flash，複雜重構才調用進階 Sonnet），其動態 TokenMonitor 能即時監控對話流量與費率，從源頭控制 API 成本。
 * **2. Retrieval Layer (檢索層)**: 整合 **RAG** 與 **CodeGraph** 本地圖譜，避免載入無關檔案。少載入 99% 的無關文件，遠比壓縮 80% 的執行輸出更有價值。
 * **3. Knowledge Layer (知識層)**: 導入 **Project Memory**（單一入口點）與 **Decision Graph**（決策圖譜），賦予 AI 長期決策背景，拒絕反覆挑戰歷史選型。
 * **4. Execution Layer (執行層)**: 整合並升級 **`Agent-Token-Shield`** 實現安全熔斷與防無限死循環，並將終端日誌智慧壓縮器 **`RTK`** 透明整合進 Shield 底層，實現命令輸出的自動化語意壓縮。
@@ -60,7 +60,7 @@ graph TD
 
 ## 📥 4. 詳細安裝與設定指南 (Step-by-Step Installation)
 
-請按照以下 5 個步驟，在您的開發環境中部署整套 ContextOps 引擎。
+請按照以下步驟，在您的開發環境中部署整套 ContextOps 引擎與底座組件。
 
 ### 步驟 1: 下載與安裝外部二進位工具
 本專案高度依賴本地語意解析與 Token 壓縮工具，請先安裝：
@@ -75,11 +75,31 @@ graph TD
    * **Windows 用戶**：下載 `rtk-x86_64-pc-windows-msvc.zip`，解壓縮得到 `rtk.exe`。
    * **macOS/Linux 用戶**：下載對應平台的壓縮包，解壓縮得到 `rtk` 可執行檔。
 
-### 步驟 2: 部署 ContextOps 至您的專案
+### 步驟 2: 安裝與部署 model-hub-agent (Agent OS 核心)
+[model-hub-agent](https://github.com/etrnya/model-hub-agent) 負責 **Reasoning Layer (推理層)** 的智慧路由與流量監控：
+1. 下載並複製專案代碼：
+   ```bash
+   git clone https://github.com/etrnya/model-hub-agent.git
+   ```
+2. 進入該目錄並安裝 Python 依賴包：
+   ```bash
+   cd model-hub-agent
+   pip install -r requirements.txt
+   ```
+3. 啟動多模型路由服務伺服器：
+   ```bash
+   python main.py
+   ```
+   *(預設會在本地啟動一個 OpenAI 格式相容的 API 代理服務端，例如 `http://localhost:8000`)*
+4. **與您的 IDE (如 Cursor) 整合**：在 IDE 的 OpenAI API Base 網址欄中改填寫 `http://localhost:8000/v1`，即可透過 Agent OS 進行智慧模型調度並實時監控 Token 花費。
+
+### 步驟 3: 安裝與部署 Agent-Token-Shield (指令安全閥)
+本專案的 `shield/` 目錄中已內建預裝好 `Agent-Token-Shield`：
 1. 將本專案中的 `core/`、`shield/` 及 `templates/` 目錄複製到您要開發的目標專案根目錄下。
 2. 將剛才下載的 `rtk.exe` (或 `rtk`) 檔案，直接放入專案的 `shield/` 目錄中。
+3. 調整配置檔 `shield/shield_config.json` 來客製化安全參數（如超時限制、相似指令死循環偵測次數、最大輸出長度等）。
 
-### 步驟 3: 設定系統環境變數與指令代理 (Shield)
+### 步驟 4: 設定系統環境變數與指令代理 (Shield)
 為了讓您或 AI Agent 在任何終端機視窗中直接執行 `shield` 代理指令，請進行 PATH 設定：
 
 * **Windows 設定方法**：
@@ -97,9 +117,9 @@ graph TD
      ```bash
      alias shield="python $(pwd)/shield/shield.py"
      ```
-  3. 執行 `source ~/.zshrc`（或對應設定檔）使設定生效。
+  3. 執行 `source ~/.zshrc` 使設定生效。
 
-### 步驟 4: 在目標專案中初始化 CodeGraph
+### 步驟 5: 在目標專案中初始化 CodeGraph
 1. 在目標專案根目錄下，執行初始化指令以建立語意資料庫：
    ```bash
    codegraph init
@@ -109,9 +129,8 @@ graph TD
    ```bash
    codegraph sync
    ```
-   *(註：後續當您進行代碼修改時，開工程序 `scripts/auto_branch.py` 會自動在背景為您增量同步 `codegraph sync`)*。
 
-### 步驟 5: 配置 Git 提交防禦門禁 (Git Hooks)
+### 步驟 6: 配置 Git 提交防禦門禁 (Git Hooks)
 為了在 Commit 前強制執行 DDD 依賴稽核與增量測試：
 1. 進入您專案根目錄下的隱藏目錄 `.git/hooks/`。
 2. 建立一個名為 `pre-commit` 的無副檔名檔案（若已存在則直接編輯）。

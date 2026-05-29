@@ -2,11 +2,11 @@
 
 [繁體中文](README.md) | [English](README_EN.md) | [日本語](README_JA.md) | [한국어](README_KO.md)
 
-> **AIエージェントがチームの主要な開発者になるとき、最大の課題は「プロンプトをどう書くか」ではなく、「AIの動作とメモリをいかに管理し、コンテキストの汚染を防ぐか」になります。**
+> **AIエージェントがチーム의 주요 개발자가 될 때, 가장 큰 과제는 "프롬프트를 어떻게 작성할 것인가"가 아니라, "AI의 동작과 메모리를 어떻게 관리하여 컨텍스트 오염을 방지할 것인가"입니다.**
 
-`ContextOps Engine`は、AI協調開発のためのオープンソースの**コンテキスト運用（Context Operations）＆ガバナンスフレームワーク**です。CursorやClaude CodeなどのAIツールにローカルな「コンテキストフィルタリング」、「メモリ管理」、「実行ガードレール」を提供し、AI開発で頻出する**トークンの急増、コンテキストの切断、知識의汚染（古いドキュメントによる誤導）、コマンド実行の無限ループ**といった問題を解決します。
+`ContextOps Engine`は、AI協調開発のためのオープンソースの**コンテキスト運用（Context Operations）＆ガバナンスフレームワーク**です。CursorやClaude CodeなどのAIツールにローカルな「コンテキストフィルタリング」、「メモリ管理」、「実行ガードレール」を提供し、AI開発で頻出する**トークンの急増、コンテキストの切断、知識の汚染（古いドキュメントによる誤導）、コマンド実行の無限ループ**といった問題を解決します。
 
-本フレームワークは、作者が以前に開発した2つのコアモジュールである**`model-hub-agent` (Agent OS コア)**と**`Agent-Token-Shield` (コマンド実行ガードレール)**を統合および拡張し、高スループットかつ安全なコンテキスト運用システムへとシームレスに進化させたものです。
+本フレームワークは、作者が以前に開発した2つのコアモジュールである**[model-hub-agent](https://github.com/etrnya/model-hub-agent) (Agent OS コア)**と**`Agent-Token-Shield` (コマンド実行ガードレール)**を統合および拡張し、高スループットかつ安全なコンテキスト運用システムへとシームレスに進化させたものです。
 
 ---
 
@@ -14,7 +14,7 @@
 
 知識管理が過度に複雑になるのを防ぐため、本フレームワークはコンテキストフローのガバナンスを4つのコアレイヤーに集約しています。
 
-* **1. Reasoning Layer (推論層)**: スマートなモデルルーティング。**`model-hub-agent` (Agent OS)** コアをベースに、タスクの難易度に基づいてモデルを分流し（例：簡単なタスクは低コストのGemini Flashへ、複雑なリファクタリングはClaude Sonnetへ）、APIコストを根本から制御します。
+* **1. Reasoning Layer (推論層)**: スマートなモデルルーティング。**[model-hub-agent](https://github.com/etrnya/model-hub-agent) (Agent OS)** コアをベースに、タスクの難易度に基づいてモデルを分流し（例：簡単なタスクは低コストのGemini Flashへ、複雑なリファクタリングはClaude Sonnetへ）、APIコストを根本から制御します。
 * **2. Retrieval Layer (検索層)**: **RAG**と**CodeGraph**ローカルデータベースを統合し、不要なファイルの読み込みを回避します。無関係なファイルを99%削減することは、コマンド出力を80%圧縮することよりもはるかに価値があります。
 * **3. Knowledge Layer (知識層)**: **Project Memory**（シングルエントリーポイント）と**Decision Graph**（意思決定グラフ）を導入し、AIに長期的な決定背景を与えることで、同じ意思決定を何度も分析し直すことを防ぎます。
 * **4. Execution Layer (実行層)**: **Agent-Token-Shield**をベースに無限ループ防止安全回路を実装し、**RTK**によるログ出力のセマンティック圧縮をShieldの基礎部分に組み込みました。
@@ -60,7 +60,7 @@ graph TD
 
 ## 📥 4. インストールおよびセットアップ詳細ガイド
 
-以下の 5 つのステップに従って、プロジェクト環境に ContextOps エンジンをデプロイしてください。
+以下のステップに従って、プロジェクト環境に ContextOps エンジンおよびベースとなるモジュールをデプロイしてください。
 
 ### ステップ 1: 外部バイナリのダウンロードとインストール
 ローカル解析およびトークン圧縮のための外部ツールを事前にインストールします：
@@ -75,11 +75,31 @@ graph TD
    * **Windows ユーザー**：`rtk-x86_64-pc-windows-msvc.zip` をダウンロードし、`rtk.exe` を解凍します。
    * **macOS / Linux ユーザー**：対応する tarball をダウンロードし、`rtk` 実行ファイルを解凍します。
 
-### ステップ 2: プロジェクトへのコピー
+### ステップ 2: model-hub-agent (Agent OS コア) のデプロイ
+[model-hub-agent](https://github.com/etrnya/model-hub-agent) は **Reasoning Layer (推論層)** のスマートルーティングと流量監視を担当します：
+1. プロジェクトのリポジトリをクローンします：
+   ```bash
+   git clone https://github.com/etrnya/model-hub-agent.git
+   ```
+2. ディレクトリに移動し、Python依存関係をインストールします：
+   ```bash
+   cd model-hub-agent
+   pip install -r requirements.txt
+   ```
+3. ローカルのディスパッチデーモンを起動します：
+   ```bash
+   python main.py
+   ```
+   *(デフォルトでは、`http://localhost:8000` でOpenAI互換のAPIゲートウェイがローカルにホストされます)*
+4. **IDE (Cursorなど) との統合**：IDEのAPIベースURL設定を `http://localhost:8000/v1` に変更することで、Agent OS経由でモデルのリクエストをルーティングし、アクティブなトークンコストをリアルタイムで監視できます。
+
+### ステップ 3: Agent-Token-Shield (コマンドガードレール) のデプロイ
+`Agent-Token-Shield` は、このリポジトリの `shield/` フォルダにプリパッケージされています：
 1. このリポジトリから `core/`、`shield/`、および `templates/` ディレクトリを対象プロジェクトのルートフォルダにコピーします。
 2. ダウンロードした `rtk.exe` (または `rtk`) バイナリを、プロジェクト内の `shield/` フォルダに直接配置します。
+3. `shield/shield_config.json` を編集して、セキュリティ制限（タイムアウト設定、ループ判定しきい値、類似度制限など）をカスタマイズします。
 
-### ステップ 3: 環境変数 PATH およびコマンドエイリアスの設定 (Shield)
+### ステップ 4: 環境変数 PATH およびコマンドエイリアスの設定 (Shield)
 人間または AI エージェントが任意のディレクトリから `shield` プロキシコマンドを実行できるように設定します：
 
 * **Windows の場合**：
@@ -97,9 +117,9 @@ graph TD
      ```bash
      alias shield="python $(pwd)/shield/shield.py"
      ```
-  3. `source ~/.zshrc`（または同等のコマンド）を実行して変更を適用します。
+  3. `source ~/.zshrc` を実行して変更を適用します。
 
-### ステップ 4: 対象プロジェクトでの CodeGraph の初期化
+### ステップ 5: 対象プロジェクトでの CodeGraph の初期化
 1. 対象プロジェクトのルートディレクトリで、SQLiteインデックスデータベースを初期化します：
    ```bash
    codegraph init
@@ -109,9 +129,8 @@ graph TD
    ```bash
    codegraph sync
    ```
-   *(注: コードが変更されるたびに、起動スクリプト `scripts/auto_branch.py` がバックグラウンドで自動的に増分 `codegraph sync` を実行します)*。
 
-### ステップ 5: pre-commit フックの構成
+### ステップ 6: pre-commit フックの構成
 Git コミット前に DDD ルールを適用し、テストを実行するように構成します：
 1. プロジェクトルート内の非表示フォルダ `.git/hooks/` に移動します。
 2. `pre-commit` という名前のファイルを作成または編集します（拡張子なし）。
