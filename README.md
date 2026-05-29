@@ -1,8 +1,12 @@
 # ContextOps Engine: AI-Native 脈絡運維與決策治理系統 🚀
 
+[繁體中文](README.md) | [English](README_EN.md) | [日本語](README_JA.md) | [한국어](README_KO.md)
+
 > **當 AI 代理人成為團隊的主要開發戰力時，研發面臨的最大挑戰不再是「怎麼寫 Prompt」，而是「如何治理 AI 的行為與記憶，防範脈絡污染」。**
 
 `ContextOps Engine` 是一套開源的 **AI 協同開發脈絡運維與治理架構**。它為 Cursor、Claude Code 等 AI 協同工具提供本機端的「脈絡過濾」、「記憶管理」與「指令防禦」功能，解決 AI 開發中常見的 **Token 暴花、脈絡不連續、知識污染（過期文檔誤導）與無效死循環**問題。
+
+本框架整合並擴充了作者先前開發的兩大核心底座：**`model-hub-agent` (Agent OS 核心)** 與 **`Agent-Token-Shield` (指令安全閥)**，使其無縫演進為高吞吐、高安全性的脈絡運維體系。
 
 ---
 
@@ -10,10 +14,10 @@
 
 為了防止知識系統過度複雜，本框架將整個協作脈絡流動治理收斂為四個核心分層：
 
-* **1. Reasoning Layer (推理層)**: 智慧模型路由，依據任務難度分流（如簡單任務分流給低成本 Flash，複雜重構才調用進階 Sonnet），從源頭控制 API 成本。
+* **1. Reasoning Layer (推理層)**: 智慧模型路由。整合並基於 **`model-hub-agent` (Agent OS)** 核心，依據任務難度分流（如簡單任務分流給低成本 Flash，複雜重構才調用進階 Sonnet），其動態 TokenMonitor 能即時監控對話流量與費率，從源頭控制 API 成本。
 * **2. Retrieval Layer (檢索層)**: 整合 **RAG** 與 **CodeGraph** 本地圖譜，避免載入無關檔案。少載入 99% 的無關文件，遠比壓縮 80% 的執行輸出更有價值。
 * **3. Knowledge Layer (知識層)**: 導入 **Project Memory**（單一入口點）與 **Decision Graph**（決策圖譜），賦予 AI 長期決策背景，拒絕反覆挑戰歷史選型。
-* **4. Execution Layer (執行層)**: 透過 **Token Shield** 實現安全熔斷與防無限死循環，並整合 **RTK** 進行終端日誌無損壓縮。
+* **4. Execution Layer (執行層)**: 整合並升級 **`Agent-Token-Shield`** 實現安全熔斷與防無限死循環，並將終端日誌智慧壓縮器 **`RTK`** 透明整合進 Shield 底層，實現命令輸出的自動化語意壓縮。
 
 ---
 
@@ -35,7 +39,7 @@ graph TD
 ```
 
 ### 核心腳本說明：
-* **`shield/shield.py` (執行期安全閥)**: 攔截所有指令，提供超時中斷、最大字數頭尾截斷與重複失敗命令熔斷功能，同時在底層自動將指令代理給 `rtk.exe` 進行日誌壓縮。支援 `shield --raw` 輸出無損日誌。
+* **`shield/shield.py` (執行期安全閥)**: 整合自 `Agent-Token-Shield`。攔截所有指令，提供超時中斷、最大字數頭尾截斷與重複失敗命令熔斷功能，同時在底層自動將指令代理給 `rtk.exe` 進行日誌壓縮。支援 `shield --raw` 輸出無損日誌。
 * **`core/check_ddd_rules.py` (DDD 架構稽核)**: 使用 CodeGraph 產生的 SQLite 資料庫，靜態查詢模組間的匯入關係。一旦 Presentation 層直接 import 了 Infrastructure 層（例如繞過 Actions 直接調用 Supabase），即判定違規。
 * **`core/pre_commit_gate.py` (測試門禁)**: 在 Git commit 前觸發，利用 CodeGraph 分析變更檔案影響的範圍，執行增量精準測試，防止整個測試套件耗費多餘 Token。
 
@@ -44,7 +48,7 @@ graph TD
 ## 🧠 3. 決策圖譜與證據化信心機制
 
 ### 3.1 決策圖譜 (Decision Graph)
-在 `templates/adr_template.md` 中，決策附帶 `supersedes`、`replaces` 與 `trade_offs` 權衡標記。當未來專案的目標與權重轉變（如從成本導向轉為品質導向）時，AI 能主動追溯並重新評估關聯決策，避免 AI 在對話中重新分析歷史決策。
+在 `templates/adr_template.md` 中，決策附帶 `supersedes`、`replaces` 與 `trade_offs` 權衡標記。當未來專案的目標與權重轉變（如成本導向轉為品質導向）時，AI 能主動追溯並重新評估關聯決策，避免 AI 在對話中重新分析歷史決策。
 
 ### 3.2 離散驗證信心等級 (Discrete Confidence Levels)
 採用基於客觀事實的離散等級，防範數值信心（如 `0.95`）惡性膨脹：
@@ -83,7 +87,7 @@ graph TD
 ## 👥 6. 著作權與致謝 (Credits)
 
 本框架之核心思想由多人與 AI 協同設計而成。本專案採 **MIT License** 授權開源。
-對於第三方工具的詳細引用的版權聲明，請參閱 [CREDITS.md](file:///c:/Users/etrny/.gemini/antigravity/scratch/ContextOps-Engine/CREDITS.md)。
+對於第三方工具的詳細引用的版權聲明，請參閱 [CREDITS.md](CREDITS.md)。
 
 *特別感謝以下專案為 ContextOps 提供核心動力：*
 * **[CodeGraph](https://github.com/colbymchenry/codegraph)** (Colby McHenry)

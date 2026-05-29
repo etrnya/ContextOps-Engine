@@ -1,8 +1,12 @@
 # ContextOps Engine: AI-Native Context Operations & Decision Governance Framework 🚀
 
+[繁體中文](README.md) | [English](README_EN.md) | [日本語](README_JA.md) | [한국어](README_KO.md)
+
 > **When AI agents become the primary developers in your team, the biggest challenge is no longer "how to write prompts", but "how to govern the behaviors and memories of AI to prevent context pollution."**
 
 `ContextOps Engine` is an open-source **Context Operations & Governance framework** for AI-assisted development. It provides local context filtering, memory management, and execution guardrails for AI tools like Cursor and Claude Code, resolving common AI development pain points such as **Token bleeding, context disconnection, knowledge pollution (stale document mismatch), and infinite command execution loops**.
+
+This framework integrates and extends two core building blocks previously developed by the author: **`model-hub-agent` (Agent OS core)** and **`Agent-Token-Shield` (command execution guardrail)**, seamlessly evolving them into a high-throughput, highly secure context operations system.
 
 ---
 
@@ -10,10 +14,10 @@
 
 To avoid context bureaucracy, this framework collapses the coordination of context flow into four core layers:
 
-* **1. Reasoning Layer**: Smart model routing. It routes tasks based on complexity (e.g. lightweight tasks to low-cost Flash, heavy refactoring to advanced Sonnet), controlling API costs from the source.
+* **1. Reasoning Layer**: Smart model routing. Integrated and based on the **`model-hub-agent` (Agent OS)** core, it routes tasks based on complexity (e.g. lightweight tasks to low-cost Flash, heavy refactoring to advanced Sonnet). Its dynamic TokenMonitor tracks prompt traffic and rates in real-time, controlling API costs from the source.
 * **2. Retrieval Layer**: Integrates **RAG** and **CodeGraph** local databases to avoid loading irrelevant files. Loading 99% fewer documents is far more valuable than compressing 80% of command outputs.
 * **3. Knowledge Layer**: Introduces **Project Memory** (Single Entry Point) and **Decision Graph** (linking ADR nodes) to provide long-term decision context to AI, avoiding repeated analysis.
-* **4. Execution Layer**: Implements safety circuit breakers to stop infinite loops via **Token Shield** and compress terminal logs via **RTK**.
+* **4. Execution Layer**: Integrates and upgrades **`Agent-Token-Shield`** to implement safety circuit breakers and prevent infinite execution loops, while transparently integrating the **`RTK`** semantic compressor into Shield's base for automated log compression.
 
 ---
 
@@ -35,7 +39,7 @@ graph TD
 ```
 
 ### Core Script Explanations:
-* **`shield/shield.py` (Execution Guardrail)**: Intercepts all terminal commands, providing timeout protection, output length limits, and loop circuit breakers. It automatically proxies commands to `rtk.exe` for log compression. Supports `shield --raw` to output無損 (lossless) raw logs.
+* **`shield/shield.py` (Execution Guardrail)**: Refactored and upgraded from `Agent-Token-Shield`. Intercepts all terminal commands, providing timeout protection, output length limits, and loop circuit breakers. It automatically proxies commands to `rtk.exe` for log compression. Supports `shield --raw` to output raw, uncompressed logs.
 * **`core/check_ddd_rules.py` (DDD Architecture Guard)**: Uses the SQLite database built by CodeGraph to statically query import paths. It flags a violation if the Presentation layer directly imports from the Infrastructure layer (e.g., bypasses Server Actions to call Supabase directly).
 * **`core/pre_commit_gate.py` (Commit Gate)**: Triggered before Git commits, it uses CodeGraph to analyze changed files, performing precision testing only on affected files to avoid wasting tokens on the full suite.
 
@@ -83,7 +87,7 @@ This project relies on two external open-source tools:
 ## 👥 6. License & Credits
 
 This project is licensed under the **MIT License**.
-For copyright attributions and license details of integrated third-party tools, please refer to [CREDITS.md](file:///c:/Users/etrny/.gemini/antigravity/scratch/ContextOps-Engine/CREDITS.md).
+For copyright attributions and license details of integrated third-party tools, please refer to [CREDITS.md](CREDITS.md).
 
 *Special thanks to the following projects for powering ContextOps:*
 * **[CodeGraph](https://github.com/colbymchenry/codegraph)** (Colby McHenry)
