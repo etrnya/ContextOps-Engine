@@ -1,0 +1,43 @@
+# ContextOps Project Memory Template (project_memory.yaml)
+# Target: Single Entry Point for AI Agent to quickly grasp current status and active decisions.
+
+project_summary:
+  name: "project-name"
+  version: "1.0.0"
+  description: "A high-level sentence about the project's purpose."
+  
+current_status:
+  branch: "main"
+  last_verified_commit: "HEAD-hash"
+  active_milestone: "Milestone-1"
+  active_tasks:
+    - id: "task-001"
+      title: "Task title here"
+      assignee: "agent_a | developer_name"
+      status: "IN_PROGRESS"
+      
+architecture:
+  pattern: "Layered DDD Architecture"
+  layers:
+    - name: "Presentation"
+      description: "React components, UI, Pages"
+    - name: "Application"
+      description: "Server Actions, business coordination"
+    - name: "Domain"
+      description: "Core logic, entity models, glossary"
+    - name: "Infrastructure"
+      description: "Database connectors, direct API clients (Supabase)"
+      
+optimistic_lock:
+  module: "core_domain"
+  version: 1
+  modified_by: "agent_a"
+  last_modified: "2026-05-29"
+
+decisions:
+  - id: "ADR-001"
+    status: "ACTIVE"
+    confidence: "PRODUCTION"
+    last_verified: "2026-05-29"
+    title: "Database selection"
+    impact: "cost: +++, performance: +++, complex_queries: --"

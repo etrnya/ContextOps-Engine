@@ -1,0 +1,30 @@
+{
+  "loop_check": {
+    "enabled": true,
+    "max_executions": 3,
+    "window_seconds": 60,
+    "check_similarity": true
+  },
+  "consecutive_failures": {
+    "enabled": true,
+    "max_failures": 5
+  },
+  "output_limit": {
+    "enabled": true,
+    "max_characters": 100000,
+    "keep_head_chars": 20000,
+    "keep_tail_chars": 20000
+  },
+  "timeout": {
+    "enabled": true,
+    "default_timeout_seconds": 30
+  },
+  "ignored_commands": [
+    "shield",
+    "git status",
+    "git branch",
+    "git log",
+    "dir",
+    "ls"
+  ]
+}

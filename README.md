@@ -1,0 +1,90 @@
+# ContextOps Engine: AI-Native 脈絡運維與決策治理系統 🚀
+
+> **當 AI 代理人成為團隊的主要開發戰力時，研發面臨的最大挑戰不再是「怎麼寫 Prompt」，而是「如何治理 AI 的行為與記憶，防範脈絡污染」。**
+
+`ContextOps Engine` 是一套開源的 **AI 協同開發脈絡運維與治理架構**。它為 Cursor、Claude Code 等 AI 協同工具提供本機端的「脈絡過濾」、「記憶管理」與「指令防禦」功能，解決 AI 開發中常見的 **Token 暴花、脈絡不連續、知識污染（過期文檔誤導）與無效死循環**問題。
+
+---
+
+## 🏗️ 1. 四層脈絡收斂架構 (4-Layer ContextOps Architecture)
+
+為了防止知識系統過度複雜，本框架將整個協作脈絡流動治理收斂為四個核心分層：
+
+* **1. Reasoning Layer (推理層)**: 智慧模型路由，依據任務難度分流（如簡單任務分流給低成本 Flash，複雜重構才調用進階 Sonnet），從源頭控制 API 成本。
+* **2. Retrieval Layer (檢索層)**: 整合 **RAG** 與 **CodeGraph** 本地圖譜，避免載入無關檔案。少載入 99% 的無關文件，遠比壓縮 80% 的執行輸出更有價值。
+* **3. Knowledge Layer (知識層)**: 導入 **Project Memory**（單一入口點）與 **Decision Graph**（決策圖譜），賦予 AI 長期決策背景，拒絕反覆挑戰歷史選型。
+* **4. Execution Layer (執行層)**: 透過 **Token Shield** 實現安全熔斷與防無限死循環，並整合 **RTK** 進行終端日誌無損壓縮。
+
+---
+
+## 🛠️ 2. 工具鏈整合與運作機制 (Toolchain Integration)
+
+ContextOps Engine 將多個工具無縫串聯成一條自動化防線：
+
+```mermaid
+graph TD
+    Request[人類/代理人開發請求] --> Shield[Execution: shield.py]
+    Shield -- 1. 檢查 Circuit Breaker & Timeout --> Run[執行指令]
+    Run -- 2. 透過 rtk.exe 進行語意壓縮 --> Output[無損/精簡輸出]
+    Shield -- 3. 支援 --raw 繞過壓縮 --> Output
+    
+    Commit[Commit / Submit Gate] --> Gate[pre_commit_gate.py]
+    Gate -- 1. 呼叫 codegraph affected --> Test[僅跑受影響的測試]
+    Gate -- 2. 呼叫 check_ddd_rules.py --> DDD[檢查層級依賴]
+    DDD -- 查詢 codegraph.db (SQLite) --> Graph[依賴關係圖譜]
+```
+
+### 核心腳本說明：
+* **`shield/shield.py` (執行期安全閥)**: 攔截所有指令，提供超時中斷、最大字數頭尾截斷與重複失敗命令熔斷功能，同時在底層自動將指令代理給 `rtk.exe` 進行日誌壓縮。支援 `shield --raw` 輸出無損日誌。
+* **`core/check_ddd_rules.py` (DDD 架構稽核)**: 使用 CodeGraph 產生的 SQLite 資料庫，靜態查詢模組間的匯入關係。一旦 Presentation 層直接 import 了 Infrastructure 層（例如繞過 Actions 直接調用 Supabase），即判定違規。
+* **`core/pre_commit_gate.py` (測試門禁)**: 在 Git commit 前觸發，利用 CodeGraph 分析變更檔案影響的範圍，執行增量精準測試，防止整個測試套件耗費多餘 Token。
+
+---
+
+## 🧠 3. 決策圖譜與證據化信心機制
+
+### 3.1 決策圖譜 (Decision Graph)
+在 `templates/adr_template.md` 中，決策附帶 `supersedes`、`replaces` 與 `trade_offs` 權衡標記。當未來專案的目標與權重轉變（如從成本導向轉為品質導向）時，AI 能主動追溯並重新評估關聯決策，避免 AI 在對話中重新分析歷史決策。
+
+### 3.2 離散驗證信心等級 (Discrete Confidence Levels)
+採用基於客觀事實的離散等級，防範數值信心（如 `0.95`）惡性膨脹：
+* **`PRODUCTION`**：已部署至正式環境運作良好（客觀事實）。
+* **`VALIDATED`**：已通過自動化集成測試或手動測試。
+* **`EXPERIMENTAL`**：尚未全面驗證的實驗設想。
+
+---
+
+## 📥 4. 安裝與設定 (Installation)
+
+### 1. 本地二進位依賴安裝
+本專案依賴兩個第三方開源工具：
+* **CodeGraph**: 用於本機程式碼依賴關係解析。
+  - 出處與原始連結：[colbymchenry/codegraph](https://github.com/colbymchenry/codegraph)
+  - 安裝命令：`npm install -g codegraph`
+* **RTK (Rust Token Killer)**: 用於終端機命令輸出 Token 壓縮。
+  - 出處與原始連結：[rtk-ai/rtk](https://github.com/rtk-ai/rtk)
+  - 安裝方法：請前往其 Releases 頁面下載適用於您系統的二進位檔（Windows 下載 `rtk-x86_64-pc-windows-msvc.zip`），解壓後將 `rtk.exe` 置於 `ContextOps-Engine/shield/` 目錄下或您系統的 PATH 中。
+
+### 2. 部署至專案中
+1. 將 `core/`、`shield/`、`templates/` 目錄複製到您的專案根目錄下。
+2. 將 `shield/shield.bat` 所在的資料夾路徑加入至系統環境變數中，即可在終端機直接使用 `shield` 指令。
+3. 將 `core/pre_commit_gate.py` 配置到您的 Git Git-hook 或是 CI 門禁中。
+
+---
+
+## ⚖️ 5. 脈絡治理的三大限制邊界 (Governance Boundaries)
+
+1. **唯一入口點 (Single Entry Point) vs 唯一真相來源**: `project_memory.yaml` **絕非唯一真相來源**，它僅是 AI 的單一入口點，用以宣告「目前我們相信什麼」。真實的原始碼與 Git 歷史紀錄才是唯一的真相來源。
+2. **Metadata 預算约束 (Metadata Budget)**: 規範**「每新增一個知識條目，不得花費超過 60 秒的維護成本」**。僅有 `status` 與 `last_verified` 為必填，避免脈絡官僚化。
+3. **樂觀脈絡控制 (Optimistic Context Control)**: 捨棄悲觀鎖，採用版本號比對（Version Check）。僅在提交時檢查版本是否發生分歧，防範多代理人寫作時形成開發瓶頸。
+
+---
+
+## 👥 6. 著作權與致謝 (Credits)
+
+本框架之核心思想由多人與 AI 協同設計而成。本專案採 **MIT License** 授權開源。
+對於第三方工具的詳細引用的版權聲明，請參閱 [CREDITS.md](file:///c:/Users/etrny/.gemini/antigravity/scratch/ContextOps-Engine/CREDITS.md)。
+
+*特別感謝以下專案為 ContextOps 提供核心動力：*
+* **[CodeGraph](https://github.com/colbymchenry/codegraph)** (Colby McHenry)
+* **[RTK (Rust Token Killer)](https://github.com/rtk-ai/rtk)** (rtk-ai)
